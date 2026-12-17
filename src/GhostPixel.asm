@@ -1,33 +1,3 @@
-TITLE GhostPixel - Low-Level Steganography and Cryptographic Vault
-; ============================================================================
-; GhostPixel
-; 32-bit x86 MASM + Irvine32
-;
-; Encrypts an ASCII message, packs it at 7 bits per character, and hides the
-; resulting frame in the least significant bits of an uncompressed 24-bit BMP.
-; Extraction reverses the process and validates a signature, length and
-; checksum before displaying the recovered text.
-;
-; Important design points
-;   * The complete BMP stays in a RAM buffer. Registers are only a sliding
-;     window over that buffer; the image is never held in registers.
-;   * Width must be a multiple of 4. Therefore width*3 is divisible by 12
-;     and BMP scan lines have no row-padding bytes to skip.
-;   * Frame layout before encryption:
-;         bytes 0..3  "GHPX"
-;         bytes 4..5  original message length (WORD, little-endian)
-;         bytes 6..7  Fletcher-style checksum of packed plaintext (WORD)
-;         bytes 8..   7-bit packed message
-;   * The whole frame, including "GHPX", is encrypted. A wrong passphrase
-;     therefore produces the wrong stride, wrong key stream and, with
-;     overwhelming probability, a signature/checksum error instead of text.
-;   * Embedding positions are start, start+stride, start+2*stride, ...
-;     modulo pixelByteCount. The stride is coprime to pixelByteCount, so no
-;     pixel byte is visited twice during one complete cycle.
-;   * XOR + ROL is an educational cipher for this lab project. It is not a
-;     replacement for AES or another production cipher.
-; ============================================================================
-
 INCLUDE Irvine32.inc
 
 MAX_FILE_SIZE   = 399360        ; 390 KiB
@@ -60,9 +30,7 @@ BMPHeader STRUCT 1
 BMPHeader ENDS                  ; total = 54 bytes
 
 .data
-    ; ------------------------------------------------------------------
     ; Dashboard and general text
-    ; ------------------------------------------------------------------
     strTitle        BYTE "GHOSTPIXEL  |  LSB STEGANOGRAPHY + CRYPTOGRAPHIC VAULT",0
     strSubtitle     BYTE "x86 MASM / Irvine32  |  24-bit BMP  |  XOR + ROL  |  7-bit packing",0
     strOpsTitle     BYTE " OPERATIONS ",0
@@ -108,9 +76,8 @@ BMPHeader ENDS                  ; total = 54 bytes
     strLogExtracted BYTE "Signature and checksum verified.",0
     strLogRecovered BYTE "Original message recovered.",0
 
-    ; ------------------------------------------------------------------
     ; Form text
-    ; ------------------------------------------------------------------
+
     strEmbedTitle   BYTE "GHOSTPIXEL - ENCRYPT AND HIDE",0
     strExtractTitle BYTE "GHOSTPIXEL - EXTRACT AND DECRYPT",0
     strInspectTitle BYTE "GHOSTPIXEL - BMP HEADER INSPECTOR",0
@@ -373,11 +340,11 @@ DrawDashboard PROC USES eax ebx ecx edx esi edi
 
     mov  dh,0
     mov  dl,2
-    mov  edx,OFFSET strTitle
+    push OFFSET strTitle
     call WriteAt
     mov  dh,1
     mov  dl,2
-    mov  edx,OFFSET strSubtitle
+    push OFFSET strSubtitle
     call WriteAt
 
     ; Operations panel: row 2, col 0, 38 x 10
@@ -415,41 +382,41 @@ DrawDashboard PROC USES eax ebx ecx edx esi edi
     ; Operations text
     mov  dh,3
     mov  dl,2
-    mov  edx,OFFSET strOp1
+    push OFFSET strOp1
     call WriteAt
     mov  dh,4
     mov  dl,2
-    mov  edx,OFFSET strOp2
+    push OFFSET strOp2
     call WriteAt
     mov  dh,5
     mov  dl,2
-    mov  edx,OFFSET strOp3
+    push OFFSET strOp3
     call WriteAt
     mov  dh,6
     mov  dl,2
-    mov  edx,OFFSET strOp4
+    push OFFSET strOp4
     call WriteAt
     mov  dh,7
     mov  dl,2
-    mov  edx,OFFSET strOp5
+    push OFFSET strOp5
     call WriteAt
     mov  dh,8
     mov  dl,2
-    mov  edx,OFFSET strOp0
+    push OFFSET strOp0
     call WriteAt
     mov  dh,9
     mov  dl,2
-    mov  edx,OFFSET strOpNote1
+    push OFFSET strOpNote1
     call WriteAt
     mov  dh,10
     mov  dl,2
-    mov  edx,OFFSET strOpNote2
+    push OFFSET strOpNote2
     call WriteAt
 
     ; Telemetry text
     mov  dh,3
     mov  dl,42
-    mov  edx,OFFSET strTelFile
+    push OFFSET strTelFile
     call WriteAt
     cmp  fileLoaded,0
     je   DashNoFile
@@ -464,7 +431,7 @@ DashFileDone:
 
     mov  dh,4
     mov  dl,42
-    mov  edx,OFFSET strTelSize
+    push OFFSET strTelSize
     call WriteAt
     mov  eax,fileBytes
     call WriteDec
@@ -473,7 +440,7 @@ DashFileDone:
 
     mov  dh,5
     mov  dl,42
-    mov  edx,OFFSET strTelDim
+    push OFFSET strTelDim
     call WriteAt
     mov  eax,imageWidth
     call WriteInt
@@ -484,21 +451,21 @@ DashFileDone:
 
     mov  dh,6
     mov  dl,42
-    mov  edx,OFFSET strTelOffset
+    push OFFSET strTelOffset
     call WriteAt
     mov  eax,pixelOffset
     call WriteDec
 
     mov  dh,7
     mov  dl,42
-    mov  edx,OFFSET strTelPixels
+    push OFFSET strTelPixels
     call WriteAt
     mov  eax,pixelBytes
     call WriteDec
 
     mov  dh,8
     mov  dl,42
-    mov  edx,OFFSET strTelCapacity
+    push OFFSET strTelCapacity
     call WriteAt
     mov  eax,usableChars
     call WriteDec
@@ -507,7 +474,7 @@ DashFileDone:
 
     mov  dh,9
     mov  dl,42
-    mov  edx,OFFSET strTelFrame
+    push OFFSET strTelFrame
     call WriteAt
     mov  eax,messageLen
     call WriteDec
@@ -520,7 +487,7 @@ DashFileDone:
 
     mov  dh,10
     mov  dl,42
-    mov  edx,OFFSET strTelStride
+    push OFFSET strTelStride
     call WriteAt
     mov  eax,startPos
     call WriteDec
@@ -532,15 +499,15 @@ DashFileDone:
     ; Log text
     mov  dh,13
     mov  dl,2
-    mov  edx,logPtr1
+    push logPtr1
     call WriteAt
     mov  dh,14
     mov  dl,2
-    mov  edx,logPtr2
+    push logPtr2
     call WriteAt
     mov  dh,15
     mov  dl,2
-    mov  edx,logPtr3
+    push logPtr3
     call WriteAt
 
     ; Hex snapshot summary, or a placeholder before the first operation
@@ -548,21 +515,21 @@ DashFileDone:
     je   DashNoSnap
     mov  dh,13
     mov  dl,42
-    mov  edx,OFFSET strBeforeShort
+    push OFFSET strBeforeShort
     call WriteAt
     mov  esi,OFFSET beforeSnap
     mov  ecx,8
     call WriteHexBytes
     mov  dh,14
     mov  dl,42
-    mov  edx,OFFSET strAfterShort
+    push OFFSET strAfterShort
     call WriteAt
     mov  esi,OFFSET afterSnap
     mov  ecx,8
     call WriteHexBytes
     mov  dh,15
     mov  dl,42
-    mov  edx,OFFSET strBitsShort
+    push OFFSET strBitsShort
     call WriteAt
     mov  esi,OFFSET hiddenSnap
     mov  ecx,16
@@ -571,19 +538,19 @@ DashFileDone:
 DashNoSnap:
     mov  dh,13
     mov  dl,42
-    mov  edx,OFFSET strNoSnapshot
+    push OFFSET strNoSnapshot
     call WriteAt
 DashSnapDone:
 
     mov  dh,19
     mov  dl,2
-    mov  edx,OFFSET strProgress
+    push OFFSET strProgress
     call WriteAt
     call DrawProgressBar
 
     mov  dh,22
     mov  dl,2
-    mov  edx,OFFSET strMenuPrompt
+    push OFFSET strMenuPrompt
     call WriteAt
     ret
 DrawDashboard ENDP
@@ -663,7 +630,7 @@ DrawBox PROC USES eax ebx ecx edx esi edi
     mov  dh,boxRow
     mov  dl,boxCol
     add  dl,2
-    mov  edx,boxTitle
+    push boxTitle
     call WriteAt
     ret
 DrawBox ENDP
@@ -716,11 +683,10 @@ DrawVertical ENDP
 
 ; Receives DH = row, DL = column, EDX = string offset.
 WriteAt PROC
-    push edx
-    call Gotoxy
-    pop  edx
+    call Gotoxy                 ; uses DH/DL
+    mov  edx,[esp+4]            ; string pointer pushed by caller
     call WriteString
-    ret
+    ret  4
 WriteAt ENDP
 
 ; Receives EDX = string offset, ECX = maximum characters to display.
@@ -872,7 +838,7 @@ UpdateHexMonitor PROC USES eax ebx ecx edx
 
     mov  dh,13
     mov  dl,42
-    mov  edx,OFFSET strHexBit
+    push OFFSET strHexBit
     call WriteAt
     mov  eax,hexIndex
     call WriteDec
@@ -883,14 +849,14 @@ UpdateHexMonitor PROC USES eax ebx ecx edx
 
     mov  dh,14
     mov  dl,42
-    mov  edx,OFFSET strHexPosition
+    push OFFSET strHexPosition
     call WriteAt
     mov  eax,hexPosition
     call WriteDec
 
     mov  dh,15
     mov  dl,42
-    mov  edx,OFFSET strHexBefore
+    push OFFSET strHexBefore
     call WriteAt
     mov  eax,hexBefore
     mov  ebx,1
@@ -903,7 +869,7 @@ UpdateHexMonitor PROC USES eax ebx ecx edx
 
     mov  dh,16
     mov  dl,42
-    mov  edx,OFFSET strHexHidden
+    push OFFSET strHexHidden
     call WriteAt
     mov  eax,hexBit
     call WriteDec
