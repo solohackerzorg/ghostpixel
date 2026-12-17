@@ -1,0 +1,13 @@
+PASS header/capacity: 128x128, offset 54, pixel bytes 49152, theoretical capacity 7012 chars, usable capacity 2000 chars
+PASS round-trip: 1 char, demo sentence, punctuation and 2000 chars
+PASS 7-bit packing: 2000 chars -> 1750 packed bytes
+PASS wrong passphrase rejected: wrong passphrase or no GhostPixel message
+PASS clean image rejected: wrong passphrase or no GhostPixel message
+PASS visual safety: same size/header, max byte change 1, 196 of 400 touched bytes changed
+PASS stride: start 48369, stride 1883, GCD(stride, pixelBytes)=1, no repeated position
+PASS over-capacity message rejected: message too long: frame needs 183 bytes, image capacity is 96 bytes
+PASS capacity failure leaves the input bytes unchanged
+PASS width not multiple of 4 rejected: width must be positive and a multiple of 4
+PASS 32-bit BMP rejected: only 24-bit BMP is supported
+PASS sample files written: sample_input.bmp and ghostpixel_output.bmp
+DEMO extraction: passphrase "GhostPixelDemo" -> "GhostPixel hides this message inside the pixels."

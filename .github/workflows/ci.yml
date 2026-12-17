@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Algorithm and repository verification
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check required project files
+        run: |
+          test -f index.html
+          test -f assets/js/ghostpixel-core.js
+          test -f assets/js/app.js
+          test -f src/GhostPixel.asm
+          test -f docs/ARCHITECTURE.md
+          test -f docs/ALGORITHM.md
+          test -f docs/TESTING.md
+
+      - name: Run browser-core tests
+        run: node --test tests/ghostpixel-core.test.mjs
+
+      - name: Run Python reference verification
+        run: python3 verification/ghostpixel_reference.py
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check assets/js/ghostpixel-core.js
+          node --check assets/js/app.js

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title desc">
+  <title id="title">GhostPixel logo</title>
+  <desc id="desc">A pixel ghost with one amber least-significant-bit pixel.</desc>
+  <defs>
+    <linearGradient id="tile" x1="12" y1="8" x2="84" y2="90" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#173d28"/>
+      <stop offset="0.55" stop-color="#0b2116"/>
+      <stop offset="1" stop-color="#050d08"/>
+    </linearGradient>
+    <linearGradient id="ghost" x1="28" y1="18" x2="70" y2="78" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f4fff7"/>
+      <stop offset="0.58" stop-color="#b7e4c7"/>
+      <stop offset="1" stop-color="#74c69d"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="88" height="88" rx="22" fill="url(#tile)"/>
+  <rect x="5.5" y="5.5" width="85" height="85" rx="20.5" fill="none" stroke="#95d5b2" stroke-opacity=".34"/>
+  <path fill="url(#ghost)" d="M30 76V43c0-13 8-25 18-25s18 12 18 25v33l-8-7-6 7-5-7-6 7-5-7-6 7Z"/>
+  <path fill="#0b2116" d="M37 43h7v10h-7zm18 0h7v10h-7z"/>
+  <path fill="#f4c95d" d="M61 61h8v8h-8z"/>
+  <path fill="#ffffff" fill-opacity=".18" d="M24 18h48v3H24z"/>
+</svg>

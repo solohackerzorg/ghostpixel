@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GhostPixel hides encrypted ASCII messages inside 24-bit BMP pixel LSBs. Live browser demo plus complete x86 MASM/Irvine32 source.">
+  <meta name="theme-color" content="#07110b">
+  <meta property="og:title" content="GhostPixel — Low-Level Steganography & Cryptographic Vault">
+  <meta property="og:description" content="Encrypt, pack and hide a message inside BMP pixels. Extract it with the correct passphrase. Everything runs locally in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://solohackerzorg.github.io/ghostpixel/">
+  <title>GhostPixel — Low-Level Steganography & Cryptographic Vault</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/styles.css?v=1.2.5">
+  <style>
+    html,body{overflow-x:hidden}
+    #scene-3d{position:fixed;inset:0;z-index:0;pointer-events:none}
+    .depth-vignette,.cursor-glow{position:fixed;pointer-events:none}
+    .depth-vignette{inset:0;z-index:1}
+    .cursor-glow{z-index:2}
+    .site-header{position:sticky;z-index:30}
+    main,footer{position:relative;z-index:3}
+    .hero-visual{position:relative;display:flex;flex-direction:column;gap:24px;min-height:0;perspective:1200px;transform-style:preserve-3d}.pixel-stack{position:relative;height:356px;flex:0 0 356px}
+    .vault-core{position:absolute;left:50%;top:4%;width:150px;height:150px;transform-style:preserve-3d}
+    .vault-face{position:absolute;inset:0;display:grid;place-items:center}
+    .orbit,.float-chip{position:absolute}
+    .hero-terminal{position:relative;inset:auto;z-index:4}
+    @media(max-width:900px){.hero-visual{min-height:0}}
+    @media(max-width:560px){.hero-visual{min-height:0}.pixel-stack{height:338px;flex-basis:338px}}
+  </style>
+</head>
+<body>
+  <canvas id="scene-3d" aria-hidden="true"></canvas>
+  <div class="depth-vignette" aria-hidden="true"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <a class="skip-link" href="#workspace">Skip to the GhostPixel workspace</a>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="GhostPixel home">
+      <img class="brand-mark" src="assets/logo.svg" alt="" width="48" height="48">
+      <span>
+        <strong>GhostPixel</strong>
+        <small>Steganography + cryptographic vault</small>
+      </span>
+    </a>
+    <nav aria-label="Primary">
+      <a href="#workspace">Live workspace</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#assembly">Assembly source</a>
+      <a href="https://github.com/solohackerzorg/ghostpixel">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">x86 MASM · Irvine32 · 24-bit BMP · LSB embedding</p>
+        <h1>Hide an encrypted message inside the <em>pixels.</em></h1>
+        <p class="hero-lede">
+          GhostPixel packs ASCII at seven bits per character, encrypts the complete
+          frame with a passphrase-derived XOR/ROL cipher, and scatters its bits through
+          BMP pixel bytes at a coprime stride. The correct passphrase brings the exact
+          message back. A wrong one fails closed.
+        </p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#workspace">Open the live workspace</a>
+          <a class="button button-secondary" href="https://github.com/solohackerzorg/ghostpixel/blob/main/src/GhostPixel.asm">Read the Assembly</a>
+        </div>
+        <p class="privacy-note">
+          <span aria-hidden="true">●</span>
+          Files and passphrases stay in this browser tab. Nothing is uploaded.
+        </p>
+      </div>
+
+      <div class="hero-visual" aria-label="Layered BMP pixel planes">
+        <div class="pixel-stack" aria-hidden="true">
+          <div class="pixel-plane plane-clean"><span>clean BMP</span></div>
+          <div class="pixel-plane plane-lsb"><span>LSB map</span><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="pixel-plane plane-stego"><span>stego BMP</span><b>±1</b></div>
+          <img class="hero-logo" src="assets/logo.svg" alt="">
+          <div class="plane-legend"><span>Clean BMP</span><span>LSB map</span><span>Stego BMP</span></div>
+        </div>
+      <div class="hero-terminal" aria-label="GhostPixel operation summary">
+        <div class="terminal-bar">
+          <span></span><span></span><span></span>
+          <strong>GHOSTPIXEL / LIVE CORE</strong>
+        </div>
+        <div class="terminal-body">
+          <p><span class="prompt">&gt;</span> inspect sample_input.bmp</p>
+          <p class="muted">BM signature verified · 128 × 128 · 24-bit · offset 54</p>
+          <p><span class="prompt">&gt;</span> pack message --7-bit</p>
+          <p class="muted">2,000 chars → 1,750 bytes · 12.5% smaller</p>
+          <p><span class="prompt">&gt;</span> encrypt frame --xor --rol</p>
+          <p class="muted">GHPX + length + checksum + packed payload</p>
+          <p><span class="prompt">&gt;</span> embed --stride coprime(pixelBytes)</p>
+          <p class="success">No pixel byte visited twice · max change ±1</p>
+          <div class="bit-strip" aria-hidden="true">
+            <span>01000111</span><span>01001000</span><span>01010000</span><span>01011000</span>
+          </div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section class="metrics" aria-label="Project highlights">
+      <article>
+        <strong>7,012</strong>
+        <span>theoretical chars in a 128 × 128 BMP after 7-bit packing</span>
+      </article>
+      <article>
+        <strong>2,000</strong>
+        <span>maximum message characters enforced by the project</span>
+      </article>
+      <article>
+        <strong>±1</strong>
+        <span>maximum change to any touched pixel byte</span>
+      </article>
+      <article>
+        <strong>0</strong>
+        <span>uploads, accounts or server-side processing</span>
+      </article>
+    </section>
+
+    <section id="workspace" class="workspace-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Live workspace</p>
+          <h2>Encrypt, hide, inspect and extract.</h2>
+        </div>
+        <p>
+          This is the same algorithm as the Assembly program, running locally in
+          JavaScript so the project can be demonstrated from GitHub Pages.
+        </p>
+      </div>
+
+      <div class="workspace">
+        <section class="panel operations-panel" aria-labelledby="operations-title">
+          <div class="panel-heading">
+            <span>01</span>
+            <h3 id="operations-title">Operations</h3>
+          </div>
+
+          <div class="mode-tabs" role="tablist" aria-label="GhostPixel mode">
+            <button id="mode-embed" class="mode-tab is-active" type="button" role="tab" aria-selected="true" data-mode="embed">Encrypt &amp; hide</button>
+            <button id="mode-extract" class="mode-tab" type="button" role="tab" aria-selected="false" data-mode="extract">Extract &amp; decrypt</button>
+            <button id="mode-inspect" class="mode-tab" type="button" role="tab" aria-selected="false" data-mode="inspect">Header inspector</button>
+          </div>
+
+          <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Choose or drop a 24-bit BMP image">
+            <input id="file-input" type="file" accept=".bmp,image/bmp" hidden>
+            <span class="drop-icon" aria-hidden="true">BMP</span>
+            <strong id="drop-title">Drop a 24-bit BMP here</strong>
+            <span id="drop-subtitle">or click to choose a file · width multiple of 4 · max 390 KiB</span>
+          </div>
+
+          <div class="sample-actions">
+            <button id="load-sample" class="button button-secondary" type="button">Load clean sample</button>
+            <button id="load-demo" class="button button-secondary" type="button">Load demo stego</button>
+          </div>
+
+          <div id="message-field" class="field">
+            <div class="field-label-row">
+              <label for="message-input">Secret message</label>
+              <span id="message-count">0 / 2,000</span>
+            </div>
+            <textarea id="message-input" rows="5" maxlength="2000" placeholder="Type printable ASCII text to hide...">GhostPixel hides this message inside the pixels.</textarea>
+            <div class="capacity-meter" aria-hidden="true"><span id="capacity-fill"></span></div>
+            <p id="capacity-text" class="field-help">Load an image to calculate frame capacity.</p>
+          </div>
+
+          <div id="passphrase-field" class="field">
+            <label for="passphrase-input">Passphrase</label>
+            <div class="password-row">
+              <input id="passphrase-input" type="password" maxlength="64" autocomplete="off" placeholder="1–64 printable ASCII characters">
+              <button id="toggle-passphrase" class="icon-button" type="button" aria-label="Show passphrase">Show</button>
+            </div>
+            <p class="field-help">The passphrase is hashed in memory and never written into the BMP.</p>
+          </div>
+
+          <button id="run-operation" class="button button-primary button-wide" type="button">Encrypt and hide message</button>
+
+          <div class="progress-wrap">
+            <div class="progress-label-row">
+              <span id="progress-label">Ready</span>
+              <strong id="progress-percent">0%</strong>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="Operation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
+              <span id="progress-fill"></span>
+            </div>
+          </div>
+
+          <div id="result-box" class="result-box" hidden>
+            <div class="result-heading">
+              <strong id="result-title">Result</strong>
+              <span id="result-badge">Verified</span>
+            </div>
+            <p id="result-text"></p>
+            <div class="result-actions">
+              <a id="download-output" class="button button-primary" href="#" download="ghostpixel_output.bmp" hidden>Download stego BMP</a>
+              <button id="copy-result" class="button button-secondary" type="button" hidden>Copy recovered message</button>
+              <button id="use-output" class="button button-secondary" type="button" hidden>Extract this output</button>
+            </div>
+          </div>
+
+          <p id="error-box" class="error-box" role="alert" hidden></p>
+        </section>
+
+        <div class="workspace-side">
+          <section class="panel preview-panel" aria-labelledby="preview-title">
+            <div class="panel-heading">
+              <span>02</span>
+              <h3 id="preview-title">Image preview</h3>
+            </div>
+            <div class="preview-grid">
+              <figure>
+                <div class="image-frame"><img id="input-preview" alt="Loaded BMP preview" hidden><span id="input-placeholder">No image loaded</span></div>
+                <figcaption>Input BMP</figcaption>
+              </figure>
+              <figure>
+                <div class="image-frame"><img id="output-preview" alt="Stego BMP preview" hidden><span id="output-placeholder">Output appears here</span></div>
+                <figcaption>Stego output</figcaption>
+              </figure>
+            </div>
+            <p class="field-help">The two images should look identical. Only selected pixel LSBs can change.</p>
+          </section>
+
+          <section class="panel telemetry-panel" aria-labelledby="telemetry-title">
+            <div class="panel-heading">
+              <span>03</span>
+              <h3 id="telemetry-title">Telemetry</h3>
+            </div>
+            <dl class="telemetry-grid">
+              <div><dt>File</dt><dd id="tel-file">—</dd></div>
+              <div><dt>File size</dt><dd id="tel-size">—</dd></div>
+              <div><dt>Dimensions</dt><dd id="tel-dimensions">—</dd></div>
+              <div><dt>Pixel offset</dt><dd id="tel-offset">—</dd></div>
+              <div><dt>Pixel bytes</dt><dd id="tel-pixels">—</dd></div>
+              <div><dt>Usable capacity</dt><dd id="tel-capacity">—</dd></div>
+              <div><dt>Frame</dt><dd id="tel-frame">—</dd></div>
+              <div><dt>Start / stride</dt><dd id="tel-stride">—</dd></div>
+            </dl>
+          </section>
+
+          <section class="panel inspector-panel" aria-labelledby="inspector-title">
+            <div class="panel-heading">
+              <span>04</span>
+              <h3 id="inspector-title">BMP header inspector</h3>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <tbody id="header-table">
+                  <tr><th scope="row">Status</th><td>Load a BMP to inspect its 54-byte header.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel log-panel" aria-labelledby="log-title">
+            <div class="panel-heading">
+              <span>05</span>
+              <h3 id="log-title">Bit-manipulation log</h3>
+            </div>
+            <ol id="operation-log" class="operation-log" aria-live="polite">
+              <li>Ready. Load a clean sample or choose a 24-bit BMP.</li>
+            </ol>
+          </section>
+
+          <section class="panel hex-panel" aria-labelledby="hex-title">
+            <div class="panel-heading">
+              <span>06</span>
+              <h3 id="hex-title">Hex memory monitor</h3>
+            </div>
+            <p id="hex-summary" class="field-help">Run an operation to compare the first 32 target pixel bytes.</p>
+            <div class="hex-grid">
+              <div>
+                <h4>Before</h4>
+                <code id="hex-before">—</code>
+              </div>
+              <div>
+                <h4>After</h4>
+                <code id="hex-after">—</code>
+              </div>
+              <div>
+                <h4>Hidden bits</h4>
+                <code id="hex-bits">—</code>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="content-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Under the pixels</p>
+          <h2>A small frame, scattered with intent.</h2>
+        </div>
+        <p>
+          Every stage is deterministic and reversible. The browser core and the
+          Assembly source produce compatible stego images.
+        </p>
+      </div>
+
+      <div class="pipeline">
+        <article>
+          <span>01</span>
+          <h3>Validate the BMP</h3>
+          <p>Check the <code>BM</code> signature, DIB size, planes, 24-bit depth, compression, dimensions, pixel offset and actual file bounds.</p>
+        </article>
+        <article>
+          <span>02</span>
+          <h3>Pack at 7 bits</h3>
+          <p>Printable ASCII does not need bit 7. Eight characters become seven bytes instead of eight.</p>
+        </article>
+        <article>
+          <span>03</span>
+          <h3>Frame and checksum</h3>
+          <p><code>GHPX</code>, message length and a Fletcher-style checksum wrap the packed payload.</p>
+        </article>
+        <article>
+          <span>04</span>
+          <h3>Encrypt everything</h3>
+          <p>A DJB2-derived LCG key stream feeds XOR followed by a position-dependent ROL.</p>
+        </article>
+        <article>
+          <span>05</span>
+          <h3>Scatter the bits</h3>
+          <p>The stride is coprime to the pixel-byte count, so the embedding cycle never revisits a byte.</p>
+        </article>
+        <article>
+          <span>06</span>
+          <h3>Fail closed</h3>
+          <p>Extraction verifies signature, length, capacity, checksum and printable ASCII before showing text.</p>
+        </article>
+      </div>
+
+      <div class="frame-diagram" aria-label="GhostPixel frame layout">
+        <div><strong>GHPX</strong><span>4 bytes · signature</span></div>
+        <div><strong>Length</strong><span>2 bytes · original chars</span></div>
+        <div><strong>Checksum</strong><span>2 bytes · packed payload</span></div>
+        <div class="frame-payload"><strong>Packed message</strong><span>7 bits per ASCII character</span></div>
+      </div>
+    </section>
+
+    <section class="calculator-section">
+      <div>
+        <p class="eyebrow">Capacity calculator</p>
+        <h2>See what an image can carry.</h2>
+        <p>
+          Width must be a multiple of four. Theoretical capacity includes 7-bit
+          packing and the 8-byte frame header; the project then caps messages at
+          2,000 characters.
+        </p>
+      </div>
+      <form id="capacity-form" class="calculator-card">
+        <label>
+          Width
+          <input id="calc-width" type="number" min="4" step="4" value="128" required>
+        </label>
+        <label>
+          Height
+          <input id="calc-height" type="number" min="1" step="1" value="128" required>
+        </label>
+        <label>
+          Message characters
+          <input id="calc-message" type="number" min="1" max="2000" step="1" value="500" required>
+        </label>
+        <output id="capacity-output" for="calc-width calc-height calc-message"></output>
+      </form>
+    </section>
+
+    <section id="assembly" class="assembly-section">
+      <div>
+        <p class="eyebrow">The original project</p>
+        <h2>Complete x86 Assembly, not a web-only remake.</h2>
+        <p>
+          The repository contains the full MASM/Irvine32 program: packed BMP
+          <code>STRUCT</code>, custom hidden-passphrase input, four-panel console
+          dashboard, live progress and hex monitor, DumpMem comparison, capacity
+          checks and safe extraction. The live page exists so anyone can test the
+          algorithm without a Windows lab setup.
+        </p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="https://github.com/solohackerzorg/ghostpixel/blob/main/src/GhostPixel.asm">Open GhostPixel.asm</a>
+          <a class="button button-secondary" href="https://github.com/solohackerzorg/ghostpixel/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+        </div>
+      </div>
+      <pre class="code-card" aria-label="Assembly embedding excerpt"><code>; Clear only bit 0, then insert the hidden bit.
+and  pixelByte, 0FEh
+or   pixelByte, hiddenBit
+
+; Advance through the pixel array.
+add  currentPos, strideStep
+cmp  currentPos, pixelBytes
+jb   nextBit
+sub  currentPos, pixelBytes</code></pre>
+    </section>
+
+    <section class="security-note">
+      <h2>Educational cipher, honest limits.</h2>
+      <p>
+        XOR + ROL demonstrates low-level bitwise design; it is not a replacement
+        for AES or authenticated encryption. LSB steganography can also be detected
+        by specialist steganalysis. GhostPixel is built for a computer-organization
+        lab, transparent testing and a complete demonstration of the pipeline.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p><strong>GhostPixel</strong> by Muhammad Naseer · x86 MASM, Irvine32 and a compatible live core.</p>
+    <p>
+      <a href="https://github.com/solohackerzorg/ghostpixel">Repository</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/solohackerzorg/ghostpixel/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/solohackerzorg/ghostpixel/blob/main/docs/TESTING.md">Testing</a>
+    </p>
+  </footer>
+
+  <script type="module" src="assets/js/app.js?v=1.2.5"></script>
+  <script type="module" src="assets/js/scene3d.js?v=1.2.5"></script>
+</body>
+</html>

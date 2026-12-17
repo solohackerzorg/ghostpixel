@@ -1,0 +1,26 @@
+# Visual Studio and MASM build output
+.vs/
+Debug/
+Release/
+x64/
+Win32/
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.user
+*.suo
+
+# Generated GhostPixel images
+sample_input.bmp
+ghostpixel_output.bmp
+verification/generated/
+
+# Local tools and operating-system files
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,14 @@
+{
+  "description": "Low-level BMP LSB steganography and cryptographic vault: x86 MASM/Irvine32 source with a compatible live browser core.",
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "ghostpixel",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/ghostpixel-core.test.mjs",
+    "verify": "python3 verification/ghostpixel_reference.py"
+  },
+  "type": "module",
+  "version": "1.2.0"
+}
